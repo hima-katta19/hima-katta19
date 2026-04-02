@@ -1,0 +1,354 @@
+<div class="app-container" [style.--font-family]="resumeData.config.fontFamily" [style.--font-size.px]="resumeData.config.fontSize" [style.--primary-color]="resumeData.config.primaryColor">
+  
+  <div class="ats-widget no-print" [style.borderColor]="atsScoreColor" (mouseenter)="toggleAtsDetails()" (mouseleave)="toggleAtsDetails()">
+    <div class="neon-ring" [style.background]="'conic-gradient(' + atsScoreColor + ' ' + atsEvaluation().total + '%, transparent 0)'" [style.boxShadow]="'0 0 15px ' + atsScoreColor">
+      <div class="neon-inner">{{ atsEvaluation().total }}</div>
+    </div>
+    <span [style.color]="atsScoreColor">ATS SCAN</span>
+  </div>
+
+  <ng-template #contextSettings let-sect="sect">
+     <div class="context-design-box" *ngIf="activeSettingsContext === sect">
+        <div class="form-row">
+           <div class="form-group half">
+              <label>Section Color</label>
+              <div class="color-picker-wrap">
+                <input type="color" [(ngModel)]="resumeData.sectionStyles[sect].color" class="color-picker">
+              </div>
+           </div>
+           <div class="form-group half">
+              <label>Section Font Size</label>
+              <div class="font-size-wrap">
+                <input type="range" [(ngModel)]="resumeData.sectionStyles[sect].fontSize" min="10" max="30" step="1">
+              </div>
+           </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0px;">
+           <label>Section Font Variant</label>
+           <select [(ngModel)]="resumeData.sectionStyles[sect].fontFamily" class="dropdown-select">
+              <optgroup label="Select to override global font">
+                 <option *ngFor="let font of availableFonts" [value]="font.value">{{ font.name }}</option>
+              </optgroup>
+           </select>
+        </div>
+     </div>
+  </ng-template>
+
+  <aside class="editor no-print">
+    <header class="sidebar-header">
+      <h1>Resume 30</h1>
+      <p>Precision ATS Engine & Deep Layout Styling</p>
+      
+      <div class="actions button-row">
+        <button class="btn btn-primary" (click)="exportPDF()"><span class="icon">📄</span> PDF</button>
+        <button class="btn btn-outline" (click)="exportWord()"><span class="icon">📝</span> DOCX</button>
+      </div>
+      
+      <div class="config-module module-box">
+         <h3>🎨 Global Settings</h3>
+         <div class="form-row">
+           <div class="form-group half"><label>Theme Color</label><div class="color-picker-wrap"><input type="color" [(ngModel)]="resumeData.config.primaryColor" class="color-picker"></div></div>
+           <div class="form-group half"><label style="display:flex; align-items:center; gap:5px; margin-top:20px;"><input type="checkbox" [(ngModel)]="resumeData.config.multiPage" style="width: auto;"> Multi-Page A4 Mode</label></div>
+         </div>
+         <div class="form-row">
+             <div class="form-group half"><label>Global Font Size</label><input type="range" [(ngModel)]="resumeData.config.fontSize" min="10" max="24" step="1"></div>
+             <div class="form-group half">
+                <label>Font Family</label>
+                <select [(ngModel)]="resumeData.config.fontFamily" class="dropdown-select">
+                   <option *ngFor="let font of availableFonts" [value]="font.value">{{ font.name }}</option>
+                </select>
+             </div>
+         </div>
+      </div>
+
+      <div class="config-module module-box flat">
+         <h3>↕️ Rearrange Blocks</h3>
+         <div class="drag-list">
+             <div class="drag-item" *ngFor="let item of sectionOrder; let i = index" draggable="true" (dragstart)="onDragStart(i)" (dragover)="onDragOver($event, i)" (drop)="onDrop($event, i)">
+                <span class="drag-handle">≡</span> {{ item }}
+             </div>
+         </div>
+      </div>
+    </header>
+
+    <div class="form-sections">
+      
+      <section class="form-section module-box flat" style="border-left: 4px solid var(--primary);">
+        <div class="section-header"><h2>Personal Information</h2><button class="btn btn-small" (click)="toggleDesignSettings('Personal Info')">🎨 Design</button></div>
+        <ng-container *ngTemplateOutlet="contextSettings; context:{ sect: 'Personal Info' }"></ng-container>
+
+        <div class="form-group"><label>Profile Photo</label><input type="file" (change)="onPhotoUpload($event)" accept="image/*" class="file-input"></div>
+        <div class="form-row">
+          <div class="form-group half"><label>Full Name</label><input [(ngModel)]="resumeData.fullName"></div>
+          <div class="form-group half"><label>Job Title</label><input [(ngModel)]="resumeData.jobTitle"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group half"><label>Email</label><input [(ngModel)]="resumeData.email"></div>
+          <div class="form-group half"><label>Phone</label><input [(ngModel)]="resumeData.phone"></div>
+        </div>
+        <div class="form-row">
+           <div class="form-group half"><label>LinkedIn (Optional)</label><input [(ngModel)]="resumeData.linkedin"></div>
+           <div class="form-group half"><label>GitHub (Optional)</label><input [(ngModel)]="resumeData.github"></div>
+        </div>
+        <div class="form-group"><label>Location</label><input [(ngModel)]="resumeData.location"></div>
+        <div class="form-group" style="margin-top: 10px; margin-bottom: 20px;">
+           <label style="display:flex; align-items:center; gap:5px; margin:0;">
+             <input type="checkbox" [(ngModel)]="resumeData.config.personalInfoHorizontal" style="width: auto;"> 
+             Display Contact Info As Row (Horizontal)
+           </label>
+        </div>
+        
+        <p class="help-text" style="margin-top:0px;">↕️ Drag to rearrange Personal Info elements exactly how they should render:</p>
+        <div class="drag-list">
+             <div class="drag-item" *ngFor="let pItem of resumeData.config.personalInfoOrder; let i = index" draggable="true" (dragstart)="onPersonalDragStart(i)" (dragover)="onPersonalDragOver($event, i)" (drop)="onPersonalDrop($event, i)">
+                <span class="drag-handle">≡</span> {{ pItem }}
+             </div>
+        </div>
+      </section>
+      
+      <section class="form-section module-box flat">
+        <div class="section-header"><h2>Summary</h2><button class="btn btn-small" (click)="toggleDesignSettings('Summary')">🎨 Design</button></div>
+        <ng-container *ngTemplateOutlet="contextSettings; context:{ sect: 'Summary' }"></ng-container>
+        
+        <div class="form-group">
+           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+               <div class="format-toolbar" *ngIf="!aiDrafts['summary_1']"><button (click)="formatTextarea($event, '<b>', '</b>')"><b>B</b></button><button (click)="formatTextarea($event, '<i>', '</i>')"><i>I</i></button></div>
+               <button class="btn btn-ai" (click)="enhanceWithAI('summary_1', 'summary')" [disabled]="generatingAi() === 'summary_1'">✨ AI Polish</button>
+           </div>
+           <div class="ai-box" *ngIf="aiDrafts['summary_1']"><textarea [(ngModel)]="aiDrafts['summary_1']" rows="4"></textarea><div style="margin-top:5px;"><button class="btn btn-small btn-primary" (click)="applyAiDraft('summary_1', 'summary')">Apply Text</button> <button class="btn btn-small" (click)="discardAiDraft('summary_1')">Discard</button></div></div>
+           <textarea *ngIf="!aiDrafts['summary_1']" [(ngModel)]="resumeData.summary" rows="5" (blur)="resumeData.summary = $any($event.target).value"></textarea>
+        </div>
+      </section>
+
+      <!-- Experience -->
+      <section class="form-section module-box flat">
+        <div class="section-header"><h2>Experience</h2><div><button class="btn btn-small" style="margin-right:5px;" (click)="addExperience()">+ Add</button><button class="btn btn-small" (click)="toggleDesignSettings('Experience')">🎨 Design</button></div></div>
+        <ng-container *ngTemplateOutlet="contextSettings; context:{ sect: 'Experience' }"></ng-container>
+        <div class="card item-card" *ngFor="let exp of resumeData.experience; let i = index">
+          <div class="card-header"><h3>Role {{ i + 1 }}</h3><div class="card-actions"><button class="btn btn-icon btn-danger" (click)="removeExperience(i)">✕</button></div></div>
+          <div class="form-group"><label>Company</label><input [(ngModel)]="exp.company"></div>
+          <div class="form-group"><label>Role</label><input [(ngModel)]="exp.role"></div>
+          <div class="form-row"><div class="form-group half"><label>Start Date</label><input [(ngModel)]="exp.startDate"></div><div class="form-group half"><label>End Date</label><input [(ngModel)]="exp.endDate"></div></div>
+          <div class="form-group">
+             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <div class="format-toolbar" *ngIf="!aiDrafts['exp_'+i]"><button (click)="formatTextarea($event, '<b>', '</b>')"><b>B</b></button></div>
+                <button class="btn btn-ai" (click)="enhanceWithAI('exp_'+i, 'experience', i)" [disabled]="generatingAi() === 'exp_'+i">✨ AI Polish</button>
+             </div>
+             <div class="ai-box" *ngIf="aiDrafts['exp_'+i]"><textarea [(ngModel)]="aiDrafts['exp_'+i]" rows="4"></textarea><div style="margin-top:5px;"><button class="btn btn-small btn-primary" (click)="applyAiDraft('exp_'+i, 'experience', i)">Apply</button> <button class="btn btn-small" (click)="discardAiDraft('exp_'+i)">Discard</button></div></div>
+             <textarea *ngIf="!aiDrafts['exp_'+i]" [(ngModel)]="exp.description" rows="5" (blur)="exp.description = $any($event.target).value"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Projects -->
+      <section class="form-section module-box flat">
+        <div class="section-header"><h2>Projects</h2><div><button class="btn btn-small" style="margin-right:5px;" (click)="addProject()">+ Add</button><button class="btn btn-small" (click)="toggleDesignSettings('Projects')">🎨 Design</button></div></div>
+        <ng-container *ngTemplateOutlet="contextSettings; context:{ sect: 'Projects' }"></ng-container>
+        <div class="card item-card" *ngFor="let proj of resumeData.projects; let i = index">
+          <div class="card-header"><h3>Project {{ i + 1 }}</h3><button class="btn btn-icon btn-danger" (click)="removeProject(i)">✕</button></div>
+          <div class="form-row"><div class="form-group half"><label>Title</label><input [(ngModel)]="proj.title"></div><div class="form-group half"><label>Technologies</label><input [(ngModel)]="proj.technologies"></div></div>
+          <div class="form-group">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+               <div class="format-toolbar" *ngIf="!aiDrafts['proj_'+i]"><button (click)="formatTextarea($event, '<b>', '</b>')"><b>B</b></button></div>
+               <button class="btn btn-ai" (click)="enhanceWithAI('proj_'+i, 'project', i)" [disabled]="generatingAi() === 'proj_'+i">✨ AI Polish</button>
+            </div>
+            <div class="ai-box" *ngIf="aiDrafts['proj_'+i]"><textarea [(ngModel)]="aiDrafts['proj_'+i]" rows="3"></textarea><div style="margin-top:5px;"><button class="btn btn-small btn-primary" (click)="applyAiDraft('proj_'+i, 'project', i)">Apply</button> <button class="btn btn-small" (click)="discardAiDraft('proj_'+i)">Discard</button></div></div>
+            <textarea *ngIf="!aiDrafts['proj_'+i]" [(ngModel)]="proj.description" rows="3" (blur)="proj.description = $any($event.target).value"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Education -->
+      <section class="form-section module-box flat">
+        <div class="section-header"><h2>Education</h2><div><button class="btn btn-small" style="margin-right:5px;" (click)="addEducation()">+ Add</button><button class="btn btn-small" (click)="toggleDesignSettings('Education')">🎨 Design</button></div></div>
+        <ng-container *ngTemplateOutlet="contextSettings; context:{ sect: 'Education' }"></ng-container>
+        <div class="card item-card" *ngFor="let edu of resumeData.education; let i = index">
+           <div class="card-header"><h3>School {{ i + 1 }}</h3><button class="btn btn-icon btn-danger" (click)="removeEducation(i)">✕</button></div>
+           <div class="form-group"><label>Inst</label><input [(ngModel)]="edu.institution"></div>
+           <div class="form-row"><div class="form-group half"><label>Degree</label><input [(ngModel)]="edu.degree"></div><div class="form-group half"><label>Year</label><input [(ngModel)]="edu.graduationYear"></div></div>
+        </div>
+      </section>
+
+      <!-- Certifications -->
+      <section class="form-section module-box flat">
+        <div class="section-header"><h2>Certifications</h2><div><button class="btn btn-small" style="margin-right:5px;" (click)="addCertification()">+ Add</button><button class="btn btn-small" (click)="toggleDesignSettings('Certifications')">🎨 Design</button></div></div>
+        <ng-container *ngTemplateOutlet="contextSettings; context:{ sect: 'Certifications' }"></ng-container>
+        <div class="card item-card" *ngFor="let cert of resumeData.certifications; let i = index">
+           <div class="card-header"><h3>Cert {{ i + 1 }}</h3><button class="btn btn-icon btn-danger" (click)="removeCertification(i)">✕</button></div>
+           <div class="form-group"><label>Name</label><input [(ngModel)]="cert.name"></div>
+           <div class="form-row"><div class="form-group half"><label>Issuer</label><input [(ngModel)]="cert.issuer"></div><div class="form-group half"><label>Date</label><input [(ngModel)]="cert.date"></div></div>
+           <div class="form-group">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+               <div class="format-toolbar" *ngIf="!aiDrafts['cert_'+i]"><button (click)="formatTextarea($event, '<b>', '</b>')"><b>B</b></button></div>
+               <button class="btn btn-ai" (click)="enhanceWithAI('cert_'+i, 'certification', i)" [disabled]="generatingAi() === 'cert_'+i">✨ AI Polish</button>
+            </div>
+            <div class="ai-box" *ngIf="aiDrafts['cert_'+i]"><textarea [(ngModel)]="aiDrafts['cert_'+i]" rows="3"></textarea><div style="margin-top:5px;"><button class="btn btn-small btn-primary" (click)="applyAiDraft('cert_'+i, 'certification', i)">Apply</button> <button class="btn btn-small" (click)="discardAiDraft('cert_'+i)">Discard</button></div></div>
+            <textarea *ngIf="!aiDrafts['cert_'+i]" [(ngModel)]="cert.description" rows="3" (blur)="cert.description = $any($event.target).value"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Skills -->
+      <section class="form-section module-box flat">
+        <div class="section-header"><h2>Skills</h2><div><button class="btn btn-small" (click)="toggleDesignSettings('Skills')">🎨 Design</button></div></div>
+        <ng-container *ngTemplateOutlet="contextSettings; context:{ sect: 'Skills' }"></ng-container>
+        <div class="form-group"><div class="format-toolbar"><button (click)="formatTextarea($event, '<b>', '</b>')"><b>B</b></button></div><textarea [(ngModel)]="resumeData.skills" rows="4"></textarea></div>
+      </section>
+      
+      <!-- Custom Blank Sections -->
+      <section class="form-section module-box flat" style="border-left: 4px solid var(--primary);">
+        <div class="section-header"><h2>Custom Sections</h2><button class="btn btn-small" (click)="addCustomSection()">+ Add Formatted Area</button></div>
+        <div class="card item-card" *ngFor="let custom of resumeData.customSections; let i = index">
+          <div class="card-header"><input [(ngModel)]="custom.title" placeholder="Name (e.g. Awards)" style="font-weight: bold; width:70%;"><button class="btn btn-icon btn-danger" (click)="removeCustomSection(i)">✕</button></div>
+          <div class="form-group"><div class="format-toolbar"><button (click)="formatTextarea($event, '<b>', '</b>')"><b>B</b></button></div><textarea [(ngModel)]="custom.content" rows="4"></textarea></div>
+        </div>
+      </section>
+
+      <!-- All 10 Templates restored exactly as required -->
+      <div class="config-module module-box flat">
+         <label style="font-weight:700; margin-bottom:10px; display:block;">Select Resume Template (10):</label>
+        <div class="radio-grid-large">
+          <label class="radio-card" [class.active]="selectedTemplate() === 'modern'"><input type="radio" value="modern" (change)="selectTemplate('modern')" [checked]="selectedTemplate() === 'modern'">✨ Modern</label>
+          <label class="radio-card" [class.active]="selectedTemplate() === 'minimal-ats'"><input type="radio" value="minimal-ats" (change)="selectTemplate('minimal-ats')" [checked]="selectedTemplate() === 'minimal-ats'">🤖 Universal Default</label>
+          <label class="radio-card" [class.active]="selectedTemplate() === 'executive'"><input type="radio" value="executive" (change)="selectTemplate('executive')" [checked]="selectedTemplate() === 'executive'">🏛️ Executive</label>
+          <label class="radio-card" [class.active]="selectedTemplate() === 'creative-sidebar'"><input type="radio" value="creative-sidebar" (change)="selectTemplate('creative-sidebar')" [checked]="selectedTemplate() === 'creative-sidebar'">🎨 Creative</label>
+          <label class="radio-card" [class.active]="selectedTemplate() === 'tech-standard'"><input type="radio" value="tech-standard" (change)="selectTemplate('tech-standard')" [checked]="selectedTemplate() === 'tech-standard'">💻 Tech Standard</label>
+          <label class="radio-card" [class.active]="selectedTemplate() === 'harvard'"><input type="radio" value="harvard" (change)="selectTemplate('harvard')" [checked]="selectedTemplate() === 'harvard'">🎓 Harvard</label>
+          <label class="radio-card" [class.active]="selectedTemplate() === 'startup-dark'"><input type="radio" value="startup-dark" (change)="selectTemplate('startup-dark')" [checked]="selectedTemplate() === 'startup-dark'">🌙 Startup Dark</label>
+          <label class="radio-card" [class.active]="selectedTemplate() === 'classic-split'"><input type="radio" value="classic-split" (change)="selectTemplate('classic-split')" [checked]="selectedTemplate() === 'classic-split'">📖 Classic</label>
+          <label class="radio-card" [class.active]="selectedTemplate() === 'bold-typography'"><input type="radio" value="bold-typography" (change)="selectTemplate('bold-typography')" [checked]="selectedTemplate() === 'bold-typography'">🖤 Bold Type</label>
+          <label class="radio-card" [class.active]="selectedTemplate() === 'functional'"><input type="radio" value="functional" (change)="selectTemplate('functional')" [checked]="selectedTemplate() === 'functional'">⚙️ Functional</label>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Live Preview Area -->
+  <main class="preview">
+    <div class="page-container" id="resume-sheet-content" [class]="selectedTemplate() + '-wrapper'" [class.multi-page]="resumeData.config.multiPage">
+      
+      <!-- DYNAMIC HEADER -->
+      <ng-template #dynamicHeader>
+         <div class="dyn-header-box" [style.color]="resumeData.sectionStyles['Personal Info']?.color" [style.fontSize.px]="resumeData.sectionStyles['Personal Info']?.fontSize" [style.fontFamily]="resumeData.sectionStyles['Personal Info']?.fontFamily">
+             <ng-container *ngFor="let item of resumeData.config.personalInfoOrder">
+                 <h1 class="dh-name" *ngIf="item === 'Name' && resumeData.fullName">{{ resumeData.fullName }}</h1>
+                 <h2 class="dh-title" *ngIf="item === 'Job Title' && resumeData.jobTitle">{{ resumeData.jobTitle }}</h2>
+                 <div class="dh-item" [class.block]="!resumeData.config.personalInfoHorizontal" *ngIf="item === 'Email' && resumeData.email">✉ {{ resumeData.email }}</div>
+                 <div class="dh-item" [class.block]="!resumeData.config.personalInfoHorizontal" *ngIf="item === 'Phone' && resumeData.phone">☎ {{ resumeData.phone }}</div>
+                 <div class="dh-item" [class.block]="!resumeData.config.personalInfoHorizontal" *ngIf="item === 'Location' && resumeData.location">📍 {{ resumeData.location }}</div>
+                 <div class="dh-item" [class.block]="!resumeData.config.personalInfoHorizontal" *ngIf="item === 'LinkedIn' && resumeData.linkedin">in: {{ resumeData.linkedin }}</div>
+                 <div class="dh-item" [class.block]="!resumeData.config.personalInfoHorizontal" *ngIf="item === 'GitHub' && resumeData.github">gh: {{ resumeData.github }}</div>
+             </ng-container>
+         </div>
+      </ng-template>
+
+      <!-- DYNAMIC SECTIONS -->
+      <ng-template #dynamicSections>
+         <ng-container *ngFor="let section of sectionOrder">
+             <!-- SUMMARY -->
+             <ng-container *ngIf="section === 'Summary' && resumeData.summary">
+                <section class="dyn-section" [style.color]="resumeData.sectionStyles['Summary']?.color" [style.fontSize.px]="resumeData.sectionStyles['Summary']?.fontSize" [style.fontFamily]="resumeData.sectionStyles['Summary']?.fontFamily">
+                   <h3 class="dyn-h3">Summary</h3>
+                   <div class="dyn-desc" [innerHTML]="resumeData.summary"></div>
+                </section>
+             </ng-container>
+
+             <!-- EXPERIENCE -->
+             <ng-container *ngIf="section === 'Experience' && resumeData.experience.length > 0">
+                <section class="dyn-section" [style.color]="resumeData.sectionStyles['Experience']?.color" [style.fontSize.px]="resumeData.sectionStyles['Experience']?.fontSize" [style.fontFamily]="resumeData.sectionStyles['Experience']?.fontFamily">
+                   <h3 class="dyn-h3">Experience</h3>
+                   <div class="dyn-item" *ngFor="let exp of resumeData.experience">
+                     <div class="dyn-head"><strong>{{ exp.role }}</strong> <span class="dyn-date">{{ exp.startDate }} - {{ exp.endDate }}</span></div>
+                     <div class="dyn-sub">{{ exp.company }}</div>
+                     <div class="dyn-desc" [innerHTML]="exp.description"></div>
+                   </div>
+                </section>
+             </ng-container>
+             
+             <!-- PROJECTS -->
+             <ng-container *ngIf="section === 'Projects' && resumeData.projects.length > 0">
+                <section class="dyn-section" [style.color]="resumeData.sectionStyles['Projects']?.color" [style.fontSize.px]="resumeData.sectionStyles['Projects']?.fontSize" [style.fontFamily]="resumeData.sectionStyles['Projects']?.fontFamily">
+                   <h3 class="dyn-h3">Projects</h3>
+                   <div class="dyn-item" *ngFor="let p of resumeData.projects">
+                     <div class="dyn-head"><strong>{{ p.title }}</strong> <span class="dyn-date">{{ p.link }}</span></div>
+                     <div class="dyn-sub">{{ p.technologies }}</div>
+                     <div class="dyn-desc" [innerHTML]="p.description"></div>
+                   </div>
+                </section>
+             </ng-container>
+
+             <!-- EDUCATION -->
+             <ng-container *ngIf="section === 'Education' && resumeData.education.length > 0">
+                <section class="dyn-section" [style.color]="resumeData.sectionStyles['Education']?.color" [style.fontSize.px]="resumeData.sectionStyles['Education']?.fontSize" [style.fontFamily]="resumeData.sectionStyles['Education']?.fontFamily">
+                   <h3 class="dyn-h3">Education</h3>
+                   <div class="dyn-item" *ngFor="let ed of resumeData.education">
+                     <div class="dyn-head"><strong>{{ ed.institution }}</strong> <span class="dyn-date">{{ ed.graduationYear }}</span></div>
+                     <div class="dyn-sub">{{ ed.degree }}</div>
+                   </div>
+                </section>
+             </ng-container>
+
+             <!-- CERTIFICATIONS -->
+             <ng-container *ngIf="section === 'Certifications' && resumeData.certifications.length > 0">
+                <section class="dyn-section" [style.color]="resumeData.sectionStyles['Certifications']?.color" [style.fontSize.px]="resumeData.sectionStyles['Certifications']?.fontSize" [style.fontFamily]="resumeData.sectionStyles['Certifications']?.fontFamily">
+                   <h3 class="dyn-h3">Certifications</h3>
+                   <div class="dyn-item" *ngFor="let cert of resumeData.certifications">
+                     <div class="dyn-head"><strong>{{ cert.name }}</strong> <span class="dyn-date">{{ cert.date }}</span></div>
+                     <div class="dyn-sub">{{ cert.issuer }}</div>
+                     <div class="dyn-desc" *ngIf="cert.description" [innerHTML]="cert.description"></div>
+                   </div>
+                </section>
+             </ng-container>
+
+             <!-- SKILLS -->
+             <ng-container *ngIf="section === 'Skills' && resumeData.skills">
+                <section class="dyn-section" [style.color]="resumeData.sectionStyles['Skills']?.color" [style.fontSize.px]="resumeData.sectionStyles['Skills']?.fontSize" [style.fontFamily]="resumeData.sectionStyles['Skills']?.fontFamily">
+                   <h3 class="dyn-h3">Skills</h3>
+                   <div class="dyn-desc" [innerHTML]="resumeData.skills"></div>
+                </section>
+             </ng-container>
+
+             <!-- CUSTOM SECTIONS -->
+             <ng-container *ngIf="section === 'Custom Sections' && resumeData.customSections && resumeData.customSections.length > 0">
+                <section class="dyn-section" *ngFor="let custom of resumeData.customSections">
+                   <h3 class="dyn-h3">{{ custom.title }}</h3>
+                   <div class="dyn-desc" [innerHTML]="custom.content"></div>
+                </section>
+             </ng-container>
+         </ng-container>
+      </ng-template>
+
+      <!-- 1. UNIVERSAL/MINIMAL ATS/EXECUTIVE/ETC (Uses standard linear render) -->
+      <div class="resume-sheet universal-template" *ngIf="['minimal-ats', 'executive', 'tech-standard', 'harvard', 'functional', 'bold-typography', 'startup-dark'].includes(selectedTemplate())">
+         <ng-container *ngTemplateOutlet="dynamicHeader"></ng-container>
+         <hr style="border:0; border-bottom:2px solid var(--primary-color); margin: 1em 0;">
+         <ng-container *ngTemplateOutlet="dynamicSections"></ng-container>
+      </div>
+
+      <!-- 2. MODERN SPLIT (Top specific header, main linear col) -->
+      <div class="resume-sheet modern-template" *ngIf="selectedTemplate() === 'modern'">
+        <div class="resume-header">
+           <div class="header-photo" *ngIf="resumeData.photoUrl"><img [src]="resumeData.photoUrl"></div>
+           <ng-container *ngTemplateOutlet="dynamicHeader"></ng-container> 
+        </div>
+        <div class="resume-body"><div style="width: 100%; padding:40px;"><ng-container *ngTemplateOutlet="dynamicSections"></ng-container></div></div>
+      </div>
+      
+      <!-- 3. CREATIVE SIDEBAR (Split columns) -->
+      <div class="resume-sheet creative-template" *ngIf="selectedTemplate() === 'creative-sidebar'">
+        <div class="left-pane">
+           <div class="c-photo" *ngIf="resumeData.photoUrl"><img [src]="resumeData.photoUrl"></div>
+           <ng-container *ngTemplateOutlet="dynamicHeader"></ng-container>
+        </div>
+        <div class="right-pane"><ng-container *ngTemplateOutlet="dynamicSections"></ng-container></div>
+      </div>
+      
+      <!-- 4. CLASSIC SPLIT -->
+      <div class="resume-sheet classic-split-template" *ngIf="selectedTemplate() === 'classic-split'">
+         <header class="cs-header"><ng-container *ngTemplateOutlet="dynamicHeader"></ng-container></header>
+         <div class="cs-body"><div style="width: 100%;"><ng-container *ngTemplateOutlet="dynamicSections"></ng-container></div></div>
+      </div>
+
+    </div>
+  </main>
+</div>
